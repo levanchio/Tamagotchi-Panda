@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Panda</title>
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#6b2d4a;--hot:#ee6c9d;--pink:#ffc2d8;--milk:#fff7fa;
+ --w:max(100vw,100vh * 1310 / 768);--h:calc(var(--w) * 768 / 1310); /* background "cover" size */
+ --pet:min(var(--h) * .62,74vh,115vw)} /* PANDA SIZE: change .62 / 74vh */
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;user-select:none}
+body{font:500 14px Comfortaa,"Trebuchet MS",sans-serif;color:var(--ink);background:#c9a3c4;height:100vh;overflow:hidden}
+button{font:inherit;font-weight:700;color:inherit;border:0;cursor:pointer;background:var(--pink);border-radius:18px;padding:10px;box-shadow:0 4px 0 #e994b5;transition:transform .12s,box-shadow .12s,opacity .2s}
+button:hover{transform:translateY(-2px)}button:active{transform:translateY(3px);box-shadow:0 1px 0 #e994b5}
+button:disabled{opacity:.55;cursor:default;transform:none}
+#room{position:fixed;inset:0;overflow:hidden}
+#scene{position:absolute;bottom:0;width:var(--w);height:var(--h);left:clamp(100vw - var(--w),50vw - var(--w) * .532,0px);transition:filter 1s}
+.bg{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 2s}
+.morning .bg.m,.evening .bg.e,.night .bg.n{opacity:1}
+.morning{--tint:sepia(.08) saturate(1.05)}
+.evening{--tint:brightness(.92) sepia(.15) hue-rotate(-8deg)}
+.night{--tint:brightness(.72) saturate(.85) hue-rotate(10deg)}
+/* big screens (above 1920x1080): the buttons, top bar and windows grow with the screen, so they look the same on 1440p and 4K */
+#hud,nav,#cfg,#fs,#say,#cheat,#mg,#game,dialog{zoom:var(--ui,1)}
+#snow{position:absolute;left:10.7%;top:0;width:23%;height:47%;border-radius:0 35% 0 0/0 29% 0 0;pointer-events:none;opacity:0;transition:opacity 1.5s}
+.winter #snow{opacity:1}.night #snow{filter:brightness(.8)}
+.garland{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none;transition:opacity 1.5s;animation:ghue 24s linear infinite}
+.xmas .garland{opacity:1}
+.garland.glow{mix-blend-mode:screen;--g:.3;animation-name:gglow}
+.xmas .garland.glow{opacity:var(--g);animation:gglow 24s linear infinite,gpulse 3.4s ease-in-out infinite}
+.evening .garland.glow{--g:.65}.night .garland.glow{--g:1}
+@keyframes ghue{from{filter:hue-rotate(0deg)}to{filter:hue-rotate(360deg)}} /* the bulbs slowly change colour */
+@keyframes gglow{from{filter:blur(7px) brightness(1.8) saturate(1.6) hue-rotate(0deg)}to{filter:blur(7px) brightness(1.8) saturate(1.6) hue-rotate(360deg)}}
+@keyframes gpulse{50%{opacity:calc(var(--g) * .55)}}
+/* CHRISTMAS TREE */
+#tree{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.5s}
+.xmas #tree{opacity:1}
+#tree>img{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 6px 6px #3a1a3050)}
+.evening #tree>img{filter:brightness(.93) sepia(.1) drop-shadow(0 6px 6px #3a1a3050)}
+.night #tree>img{filter:brightness(.74) saturate(.9) hue-rotate(8deg) drop-shadow(0 6px 6px #3a1a3050)}
+#tlights{position:absolute;inset:0;opacity:.3}.evening #tlights{opacity:.7}.night #tlights{opacity:1}
+.tl{position:absolute;width:calc(var(--h) * .03);aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:radial-gradient(closest-side,#fffbe0,#ffd98acc 32%,#ffc15a00);animation:tw var(--d) ease-in-out infinite;animation-delay:var(--o)}
+.tl.star{width:calc(var(--h) * .11);background:radial-gradient(closest-side,#fff8d0cc,#ffdf7a80 35%,#ffd05a00);animation-duration:3.6s}
+@keyframes tw{0%,100%{opacity:.25;scale:.8}50%{opacity:1;scale:1.2}}
+#treeamb{position:absolute;left:15.7%;top:50%;translate:-50% -50%;width:40%;aspect-ratio:.75;border-radius:50%;pointer-events:none;mix-blend-mode:screen;opacity:0;transition:opacity 1.5s;background:radial-gradient(closest-side,#ffc86ccc,#ffb35c55 50%,#ffb35c00);animation:glow 4.5s ease-in-out infinite}
+.xmas.evening #treeamb{opacity:.3}.xmas.night #treeamb{opacity:.65}
+.xmas .item[data-item=plant]{opacity:0!important} /* the plant would peek out from behind the tree */
+.bg.item{filter:drop-shadow(0 6px 6px #3a1a3050)}
+.bg.lit{filter:drop-shadow(0 0 14px #ffc56e)}
+.lampon .bg.lit{opacity:1}.lampon .item[data-item=lamp]:not(.lit){opacity:0}
+.light{position:absolute;left:85.11%;translate:-50% -50%;border-radius:50%;pointer-events:none;mix-blend-mode:screen;opacity:0;transition:opacity .8s}
+#amb{top:54%;width:70%;aspect-ratio:1;mix-blend-mode:soft-light;background:radial-gradient(closest-side,#ffb35ce6,#ff9a5c66 45%,#ff9a5c00)}
+#glow{top:52.5%;width:34%;aspect-ratio:1;background:radial-gradient(closest-side,#ffb866b0,#ff9f5550 38%,#ff8f6018 68%,#ff8f6000)}
+#core{top:51%;width:11%;aspect-ratio:1;background:radial-gradient(closest-side,#fff0c0a0,#ffd08a40 55%,#ffd08a00)}
+#pool{top:61.3%;width:24%;aspect-ratio:5.5;background:radial-gradient(closest-side,#ffd58cd0,#ffab5c55 50%,#ffab5c00)}
+.lampon.morning .light{opacity:.35}.lampon.evening .light{opacity:.75}.lampon.night .light{opacity:1}
+#glow,#core{animation:glow 4.5s ease-in-out infinite}@keyframes glow{50%{scale:1.05}}
+.item[data-item=lamp],.lit{transform-origin:85.11% 60.9%}
+.fly{position:absolute;width:5px;height:5px;border-radius:50%;background:#fff6a8;box-shadow:0 0 8px 3px #ffe56bcc,0 0 18px 8px #ffd34d55;pointer-events:none;opacity:0;visibility:hidden;transition:opacity 2s,visibility 2s}
+.night .fly{visibility:visible;opacity:1;animation:fly var(--t) ease-in-out infinite alternate,blinkfly var(--b) ease-in-out infinite}
+@keyframes fly{33%{translate:var(--x) var(--y)}66%{translate:calc(var(--y) * -1) var(--x)}100%{translate:calc(var(--x) * -1) calc(var(--y) * -1)}}
+@keyframes blinkfly{50%{opacity:.15}}
+#lampBtn{position:absolute;left:80.9%;top:45.5%;width:8.4%;height:16%;background:none;box-shadow:none;transform:none;display:none}
+#portraitBtn{position:absolute;left:85.8%;top:16.5%;width:12%;height:25.5%;background:none;box-shadow:none;transform:none;display:none}
+#catBtn{position:absolute;left:24.4%;top:28%;width:11.2%;height:27%;background:none;box-shadow:none;transform:none;display:none}
+.item[data-item=cat]{transform-origin:30% 48.5%}
+#radioBtn{position:absolute;left:89.6%;top:46.5%;width:9.4%;height:15%;background:none;box-shadow:none;transform:none;display:none}
+.item[data-item=radio]{transform-origin:93.4% 61%}
+.playing .item[data-item=radio]{animation:beat .62s ease-in-out infinite}@keyframes beat{30%{scale:1.012 .985}60%{scale:.995 1.008}}
+#dial{position:absolute;left:95.3%;top:55.3%;width:4%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;mix-blend-mode:screen;pointer-events:none;opacity:0;background:radial-gradient(closest-side,#ffd27ad0,#ffd27a00)}
+.playing #dial{opacity:1;animation:dial 1.2s ease-in-out infinite}@keyframes dial{50%{opacity:.45}}
+.note{position:absolute;left:92.4%;top:50%;font-size:calc(var(--h) * .034);color:#fff;text-shadow:0 0 8px #ee6c9d,0 2px 3px #6b2d4a80;pointer-events:none;animation:note 2.6s ease-out forwards}
+@keyframes note{from{opacity:0;scale:.6}20%{opacity:1}to{opacity:0;translate:var(--dx) calc(var(--h) * -.2);rotate:var(--rot)}}
+#player{position:fixed;left:10px;bottom:10px;z-index:3;display:none;flex-direction:column;gap:8px;width:250px;padding:10px 12px;border-radius:22px;background:#fff7faea;backdrop-filter:blur(8px);box-shadow:0 6px 18px #5a234033}
+#player span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:700;font-size:12px}
+#pbar{height:8px;border-radius:6px;background:#ffdbe9;cursor:pointer;overflow:hidden}
+#pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff9dbf,var(--hot))}
+.pc{display:flex;justify-content:center;gap:10px}.pc button{padding:6px 14px}
+@media(max-width:900px){#player{bottom:90px}}
+.asleep:not(.night) #scene{filter:brightness(.8) saturate(.9)}
+/* PANDA PLACE: 53.2% = left-right, .105 = height of the seat above the bottom */
+#shadow,#pet{position:absolute;left:53.2%;width:var(--pet);margin-left:calc(var(--pet) / -2)}
+#shadow{bottom:calc(var(--h) * .105 - var(--pet) * .06);height:calc(var(--pet) * .14);background:radial-gradient(closest-side,#4a1f3a80,#4a1f3a00);pointer-events:none}
+#pet{bottom:calc(var(--h) * .105 - var(--pet) * .07);height:var(--pet);will-change:transform;touch-action:manipulation;cursor:pointer;transform-origin:50% 93%;animation:breathe 3.4s ease-in-out infinite}
+#pet img{position:absolute;pointer-events:none;transition:opacity .35s;filter:var(--tint,none)}
+#pet .halo{filter:none}
+.body{inset:0;width:100%;opacity:0}.body.on{opacity:1}
+#pet.snap .body{transition:none}
+@keyframes breathe{50%{transform:scale(1.018,.985)}}
+#fs{position:fixed;top:10px;right:62px;z-index:3;width:44px;height:44px;border-radius:50%;padding:0;display:grid;place-items:center}
+#fs svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#cfg{position:fixed;top:10px;right:10px;z-index:3;width:44px;height:44px;border-radius:50%;padding:0;font-size:20px}
+.set{display:flex;justify-content:space-between;margin:16px 0 8px}
+input[type=range]{--p:50%;-webkit-appearance:none;appearance:none;width:100%;height:34px;background:none;margin-bottom:16px;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:10px;background:linear-gradient(90deg,#ff9dbf,var(--hot)) 0/var(--p) 100% no-repeat,#ffdbe9;box-shadow:inset 0 2px 4px #6b2d4a26}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;margin-top:-10px;width:34px;height:34px;border:0;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 28C7 22 2 17 2 11a7 7 0 0 1 14-2 7 7 0 0 1 14 2c0 6-5 11-14 17z' fill='%23ee6c9d' stroke='white' stroke-width='2.5'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 2px 2px #6b2d4a55);transition:scale .15s}
+input[type=range]:active::-webkit-slider-thumb{scale:1.2}
+input[type=range]::-moz-range-track{height:14px;border-radius:10px;background:#ffdbe9}
+input[type=range]::-moz-range-progress{height:14px;border-radius:10px;background:linear-gradient(90deg,#ff9dbf,var(--hot))}
+input[type=range]::-moz-range-thumb{width:34px;height:34px;border:0;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 28C7 22 2 17 2 11a7 7 0 0 1 14-2 7 7 0 0 1 14 2c0 6-5 11-14 17z' fill='%23ee6c9d' stroke='white' stroke-width='2.5'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 2px 2px #6b2d4a55);transition:scale .15s}
+input[type=range]:active::-moz-range-thumb{scale:1.2}
+#hud{position:fixed;top:0;left:50%;translate:-50%;width:min(880px,calc(100vw - 240px));height:62px;padding:0 54px 4px;display:flex;align-items:center;gap:22px;border-radius:0 0 90px 90px/0 0 62px 62px;background:#fff7facc;backdrop-filter:blur(8px);box-shadow:0 8px 24px #5a234033;z-index:2}
+h1{font-size:17px;cursor:pointer;white-space:nowrap}
+.coins{display:flex;align-items:center;gap:4px;font-weight:700;font-size:17px}.coins img{width:38px}
+.stats{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;font-size:14px}
+@media(max-width:720px){#fs{display:none}#hud{width:calc(100vw - 130px);height:auto;flex-wrap:wrap;gap:4px 10px;padding:8px 34px 12px;border-radius:0 0 46px 46px/0 0 34px 34px}h1{flex:1}.stats{order:3;flex-basis:100%;gap:10px}#say{top:116px!important}}
+.bar{height:10px;background:#ffdbe9;border-radius:9px;overflow:hidden;margin-top:3px}
+.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#ff9dbf,var(--hot));transition:width .7s}
+#say{position:fixed;top:78px;left:50%;translate:-50%;white-space:nowrap;font-weight:700;background:var(--milk);padding:8px 16px;border-radius:20px;z-index:2;pointer-events:none}
+#say:empty{display:none}
+.fx{position:absolute;pointer-events:none;font-size:40px;animation:up 1.3s ease-out forwards;z-index:1}
+@keyframes up{to{transform:translateY(-140px) scale(1.3);opacity:0}}
+nav{position:fixed;bottom:12px;left:50%;translate:-50%;width:min(640px,97vw);display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:66px;gap:8px;z-index:2}
+nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:2px;min-width:0;line-height:1.2}
+nav button b{display:block;height:38px}nav button b img{width:38px;height:38px;object-fit:contain;pointer-events:none}
+@media(max-width:520px){nav{font-size:11px;gap:5px}}
+dialog{margin:auto;border:0;border-radius:28px;padding:18px;width:min(380px,92vw);background:var(--milk);color:var(--ink);text-align:center}
+dialog[open]{animation:pop .3s}@keyframes pop{from{transform:scale(.85);opacity:0}}
+#rn{width:100%;padding:12px 14px;margin-bottom:14px;border:3px solid #ffc2d6;border-radius:18px;background:#fff;color:var(--ink);font:inherit;font-size:20px;text-align:center;outline:0;user-select:text;-webkit-user-select:text}
+#rn:focus{border-color:var(--hot);box-shadow:0 0 0 5px #ff6fa233}
+.two{display:flex;gap:10px}.two button{flex:1;margin:0}
+dialog::backdrop{background:#6b2d4a66}
+.shop{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.shop button{font-size:12px;padding:6px;min-width:0}
+.shop img{width:100%;aspect-ratio:1;object-fit:contain}
+#game{position:fixed;top:0;bottom:0;left:50%;translate:-50%;width:min(620px,100vw);overflow:hidden;background:#ffdbe9e6;backdrop-filter:blur(6px);z-index:5;display:none;touch-action:none;cursor:none}
+#mg{position:fixed;inset:0;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px;background:#ffdbe9f2;backdrop-filter:blur(6px);touch-action:none;user-select:none}
+#mgh{display:flex;align-items:center;gap:14px;font-size:18px}
+#mgc{width:min(480px,94vw,calc((100dvh - 190px) * var(--r,1)));aspect-ratio:var(--r,1);border-radius:18px;box-shadow:0 8px 24px #5a234040;touch-action:none}
+#mgpad{display:none;gap:10px}#mgpad button{width:56px;height:56px;font-size:22px;padding:0;min-width:0}
+#game b{position:absolute;top:18px;left:0;right:0;text-align:center;font-size:22px}
+.drop{position:absolute;width:60px;text-align:center;font-size:48px;left:0;top:0}
+#catcher{position:absolute;bottom:-8px;width:240px;height:240px;left:0}
+#cheat{position:fixed;right:10px;bottom:12px;z-index:4;display:flex;flex-direction:column;gap:8px;font-size:12px}
+@media(max-width:1000px){#cheat{bottom:90px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}.fx{display:none}}
+</style></head><body>
+<div id="room"><div id="scene">
+<img class="bg m" src="sprites/backgrounds/morning_summer.webp" alt=""><img class="bg e" src="sprites/backgrounds/evening_summer.webp" alt=""><img class="bg n" src="sprites/backgrounds/night_summer.webp" alt="">
+<img class="garland" src="sprites/decor/garland.webp" alt=""><img class="garland glow" src="sprites/decor/garland.webp" alt=""><canvas id="snow"></canvas><img class="bg lit" src="sprites/decor/lamp/on.webp" alt=""><div class="light" id="amb"></div><div class="light" id="glow"></div><div class="light" id="pool"></div><div class="light" id="core"></div><div id="treeamb"></div><div id="tree"><img src="sprites/decor/christmas_tree.webp" alt=""><div id="tlights"></div></div><button id="lampBtn" aria-label="Lamp"></button><div id="dial"></div><button id="portraitBtn" aria-label="Change painting"></button><button id="catBtn" aria-label="Kitten"></button><button id="radioBtn" aria-label="Radio"></button><div id="shadow"></div><div id="pet"></div>
+</div></div>
+<div id="hud">
+<h1 id="name" title="Rename"></h1>
+<div class="stats" id="stats"></div>
+<div class="coins"><img src="sprites/ui/coin.webp" alt="coins"><span id="money"></span></div>
+</div>
+<button id="fs" aria-label="Full screen"></button><button id="cfg" aria-label="Settings">⚙️</button>
+<div id="say"></div>
+<div id="player"><span id="track"></span><div id="pbar"><i></i></div><div class="pc"><button id="prev" aria-label="Previous">⏮</button><button id="pp" aria-label="Pause">⏸</button><button id="next" aria-label="Next">⏭</button></div></div>
+<nav>
+<button data-a="eat"><b><img src="sprites/ui/feed.webp" alt=""></b>Feed</button><button data-a="wash"><b><img src="sprites/ui/bath.webp" alt=""></b>Bath</button><button data-a="sleep"><b><img src="sprites/ui/sleep.webp" alt=""></b><span id="slp">Sleep</span></button>
+<button id="play"><b><img src="sprites/ui/play.webp" alt=""></b>Play</button><button id="shopBtn"><b><img src="sprites/ui/shop.webp" alt=""></b>Shop</button><button id="gift"><b><img src="sprites/ui/gift.webp" alt=""></b>Gift</button>
+</nav>
+<div id="mg"><div id="mgh"><b id="mgs"></b><button id="mgx">Finish</button></div><canvas id="mgc"></canvas><div id="mgpad"></div></div>
+<div id="game"><b id="score"></b><img id="catcher" src="sprites/panda/panda_with_basket.webp" alt=""></div>
+<dialog id="dlg"></dialog>
+<!-- TEST ONLY: delete this whole "cheat" block before giving the game to her -->
+<div id="cheat">
+<button onclick="S.coins+=10000;render()">+10,000 coins</button>
+<button id="tTime">Time: auto</button>
+<button id="tSeason">Season: auto</button>
+<button id="tGarland">Xmas decor: auto</button>
+<button onclick="S.energy=20;render()">Make tired</button>
+<button onclick="S.touched=0;render()">24h without care</button>
+</div>
+<script>
+// ===== YOU CAN EDIT THIS =====
+const setUI=()=>document.documentElement.style.setProperty("--ui",Math.max(1,Math.min(innerWidth/1920,innerHeight/1080)).toFixed(3));
+setUI();addEventListener("resize",setUI);
+const SHOW_TEST_BUTTONS = false; // false = hides all the test buttons (bottom right)
+if(!SHOW_TEST_BUTTONS)document.getElementById("cheat").remove();
+const START_FULLSCREEN = true;  // the first click or key press puts the game on full screen
+const HER = "my love";          // how the panda calls her
+const NOTES = ["Hewoooo bewa kitiiiiik i love u sooo much muah muah mmmmmmmmmuah 💗💗💗","Your'e my cutiest baby girl in the whole entrie universe my baby bewa💗💗💗","Make sure you ate loooots of yummy food today my красотка kotik","I hope you enjoying the game and have lots of fun with panda🐼 and kotik🐾","Who's this beauty we have here? Aaaa it's my baby princess bewushkaaa yappyyyyyyy hewooooooo","Even the panda isn't as cute as you(sowwy panda it's true)"];
+// HATS. at: [left, top, size] in % of the panda picture.
+// left: bigger = more to the right. top: bigger = LOWER, smaller = HIGHER (can be negative).
+// size: bigger = bigger hat. Save the file and press F5 to see the change.
+const HATS = {
+ straw_hat:       {n:"Straw hat",      p:40,  at:[3.9, 0.5,   92]},
+ earflap_hat:     {n:"Winter hat",     p:70,  at:[2.3, 1.2,   95]},
+ hamster:         {n:"Hamster",        p:120, at:[20,  -15.8, 60]},
+ nachos_sombrero: {n:"Nacho sombrero", p:160, at:[7,   0,     86]},
+ halo:            {n:"Halo",           p:300, at:[5,   -7,    90]},
+ dovakin_helmet:  {n:"Dovahkiin helm", p:250, at:[3.8, 3.5,   92]},
+ crown:           {n:"Crown",          p:350, at:[36,  -4.0,   28]},
+ new_year_hat:    {n:"New Year hat",   p:100, at:[3.9, 0,   92]}
+};
+// MUSIC: put the file into the music folder and add a line ["file name.mp3","Artist - Title"] to the list. Any file name works.
+const TRACKS=[
+ ["01.mp3","TV Girl - Lovers Rock"],
+ ["02.mp3","TV Girl - Blue Hair"],
+ ["03.mp3","Lana Del Rey - Summertime Sadness"],
+ ["04.mp3","TV Girl - Cigarettes out the Window"],
+ ["05.mp3","girl in red - we fell in love in october"],
+ ["06.mp3","Cults - Always Forever"],
+ ["07.mp3","The Marías - No One Noticed"],
+ ["08.mp3","Radiohead - No Surprises"],
+ ["09.mp3","Grimes - Genesis"],
+ ["10.mp3","Lana Del Rey - National Anthem"],
+];
+// Christmas songs: they only play while the garlands and the tree are up
+const XMAS_TRACKS=[
+ ["11.mp3","Dean Martin - Let It Snow"],
+ ["12.mp3","Brenda Lee - Rocking Around the Christmas Tree"],
+ ["13.mp3","Gene Autry - Here Comes Santa Claus"],
+ ["14.mp3","Bobby Helms - Jingle Bell Rock"],
+ ["15.mp3","Mariah Carey - All I Want for Christmas Is You"],
+]; 
+const ALL=[...TRACKS,...XMAS_TRACKS];
+const MUSIC_VOLUME=.2; // 0 … 1
+// ROOM ITEMS. Each has a folder sprites/decor/name/ with morning, evening, night (same size as the background) and icon.
+const ITEMS = {
+ pillow:{n:"Panda pillow", p:150},
+ lamp:  {n:"Panda lamp",   p:250}, // click it in the room to switch on/off
+ plant: {n:"Plant pot",     p:90},
+ portrait:{n:"Panda portrait", p:130},
+ radio: {n:"Radio",         p:180}, // click it in the room to play music
+// FIGURINES are switched off for now (the pictures stay in sprites/decor). To bring them back, move these lines inside ITEMS:
+ // // For figurines: base = where the stand is in the picture (% x, y), top = where the head is (% y), at = [shift x %, shift y %, size] (1 = as drawn, .65 = 35% smaller). Resizing keeps the stand where it is.
+ // // Besides that, all figurines shrink together if the top bar would cover their heads (see fitFigures).
+ // miku:     {n:"Hatsune Miku",       p:200, base:[51,29.8],   top:12,   at:[.6,-1,.65]}, // figurines stand on the shelf: left, centre, right
+ // alexander:{n:"Iron Fist Alexander", p:250, base:[56.1,27.9], top:11.9, at:[0,0,.65]},
+ // cicero:   {n:"Cicero",             p:200, base:[63.4,26.4], top:12.3, at:[0,.7,.65]},
+ cat:   {n:"Kitten",        p:300}  // licks its paw in the morning, watches the window in the evening, sleeps at night
+};
+// =============================
+const STATS={food:"Food",clean:"Clean",energy:"Energy",joy:"Joy"};
+const $=s=>document.querySelector(s);
+let S={name:"Panda",touched:Date.now(),awakeUntil:0,auto:false,coins:30,food:70,clean:70,energy:80,joy:70,own:[],hat:null,vol:50,track:0,items:[],placed:[],lampSet:null,sleep:false,gift:"",t:Date.now(),mute:false};
+try{Object.assign(S,JSON.parse(localStorage.getItem("panda")))}catch(e){}
+S.own=S.own.filter(k=>HATS[k]);if(S.hat&&!HATS[S.hat])S.hat=null; // a hat that no longer exists
+if(S.name==="Бамбуша")S.name="Panda";
+let busy=null, sayT, ac;
+const save=()=>{try{localStorage.setItem("panda",JSON.stringify(S))}catch(e){}};
+const clamp=v=>Math.max(5,Math.min(100,v));
+
+const pet=$("#pet");
+for(const k of ["shelf",...Object.keys(ITEMS),"portrait2","portrait3","portrait4"])for(const [cls,p] of [["m","morning"],["e","evening"],["n","night"]]){
+ const i=new Image();i.src=`sprites/decor/${k}/${p}.webp`;i.className=`bg item ${cls}`;i.dataset.item=k.replace(/\d$/,"");i.dataset.v=/\d$/.test(k)?k.slice(-1)-1:0;i.alt=""; // portrait2..4 = other paintings for the same wall spot
+ if(ITEMS[k]?.at){const [dx,dy,sc]=ITEMS[k].at,[bx,by]=ITEMS[k].base;i.style.transformOrigin=`${bx}% ${by}%`}
+ $("#scene").insertBefore(i,k.startsWith("portrait")?$(".garland"):$(".lit"));}
+for(const k of ["panda","panda_eating","panda_sad","panda_sleep","panda_washing","blink","panda_yawning","panda_waving","panda_looking_left_up","panda_looking_right_up","panda_looking_right_down","panda_looking_left_down"]){
+ const i=new Image();i.src=`sprites/panda/${k}.webp`;i.className="body";i.id=k;i.alt="";pet.append(i);i.decode?.().catch(()=>{});}
+for(let i=0;i<22;i++){const f=document.createElement("i");f.className="fly";const r=(a,b)=>a+Math.random()*(b-a);
+ Object.assign(f.style,{left:r(12,88)+"%",top:r(18,82)+"%",animationDelay:`-${r(0,9)}s`});
+ f.style.setProperty("--t",r(7,14)+"s");f.style.setProperty("--b",r(1.8,4)+"s");f.style.setProperty("--x",r(-60,60)+"px");f.style.setProperty("--y",r(-50,50)+"px");$("#scene").append(f)}
+// tree lights (x, y in percent of the picture) twinkle on their own
+for(const [x,y,star] of [...'16.3,24.4;14.4,29.6;18.0,29.8;17.2,32.0;12.5,32.4;12.1,35.2;19.1,36.5;15.5,36.6;12.6,39.2;17.1,39.2;14.1,40.7;20.5,41.9;16.4,43.6;19.2,45.8;22.8,46.2;9.2,47.5;15.4,47.9;10.8,50.2;12.7,51.5;18.5,53.1;21.3,55.3;13.6,57.0;22.4,57.8;20.0,58.2;15.4,59.0;8.1,59.6;25.5,60.4;12.8,61.0;8.8,61.6;20.7,61.9;23.2,62.1;14.7,63.1;23.7,64.5;14.0,66.7;11.0,67.0;22.8,67.7;18.2,68.3;21.1,69.0;15.1,68.8;8.9,69.2;17.1,70.2;13.3,70.9'.split(";").map(p=>p.split(",").map(Number)),[15.7,15,1]]){
+ const d=document.createElement("i");d.className="tl"+(star?" star":"");
+ d.style.cssText=`left:${x}%;top:${y}%;--d:${(1.4+Math.random()*2.6).toFixed(2)}s;--o:-${(Math.random()*4).toFixed(2)}s`;$("#tlights").append(d)}
+const hat=new Image();hat.alt="";pet.append(hat);
+$("#stats").innerHTML=Object.entries(STATS).map(([k,n])=>`<div>${n}<div class="bar"><i id="b_${k}"></i></div></div>`).join("");
+
+const vf=()=>S.vol/50; // master volume: 50 = normal, 100 = twice as loud
+function beep(...f){if(S.mute||!S.vol)return;try{ac=ac||new AudioContext();f.forEach((hz,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;o.frequency.value=hz;g.gain.setValueAtTime(.061*vf(),t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.2)})}catch(e){}}
+function say(t){$("#say").textContent=t;clearTimeout(sayT);sayT=setTimeout(()=>$("#say").textContent="",3500)}
+function fx(ch,n=5){for(let i=0;i<n;i++){const e=document.createElement("span");e.className="fx";e.textContent=ch;e.style.left=innerWidth/2+(Math.random()-.5)*Math.min(innerWidth*.7,360)+"px";e.style.top=45+Math.random()*30+"%";e.style.animationDelay=i*.12+"s";$("#room").append(e);setTimeout(()=>e.remove(),2200)}}
+
+// hearts around the cat: its place in the picture changes with the time of day
+function catHearts(){const r=$("#scene").getBoundingClientRect(),
+ [x,y]={morning:[.297,.39],evening:[.3,.39],night:[.285,.43]}[period()];
+ for(let i=0;i<4;i++){const e=document.createElement("span");e.className="fx";e.textContent="💗";
+  Object.assign(e.style,{left:r.left+r.width*(x+(Math.random()-.5)*.09)+"px",top:r.top+r.height*(y+(Math.random()-.5)*.1)+"px",translate:"-50% -50%",fontSize:"28px",animationDelay:i*.12+"s",animationFillMode:"both"});
+  $("#room").append(e);setTimeout(()=>e.remove(),2200)}}
+
+// the figurines never go under the top bar: if there is no room, they all get a bit smaller together
+function fitFigures(){const r=$("#scene").getBoundingClientRect(),free=$("#hud").getBoundingClientRect().bottom+8;let g=1;
+ const F=Object.entries(ITEMS).filter(([,it])=>it.at);
+ for(const [,it] of F){const [,dy,sc]=it.at,room=r.top+r.height*(it.base[1]+dy)/100-free,h=r.height*(it.base[1]-it.top)/100*sc;g=Math.min(g,Math.max(.45,room/h))}
+ for(const [k,it] of F){const [dx,dy,sc]=it.at;document.querySelectorAll(`.item[data-item=${k}]`).forEach(i=>i.style.transform=`translate(${dx}%,${dy}%) scale(${sc*g})`)}}
+addEventListener("resize",fitFigures);
+const bgm=new Audio();bgm.volume=MUSIC_VOLUME;let playing=false,loaded=false;
+let forced=null, idleFace=null;
+// morning 6-17, evening 17-22, night 22-6 (computer clock)
+function period(){if(forced)return forced;const h=new Date().getHours();return h>=6&&h<17?"morning":h>=17&&h<22?"evening":"night"}
+// GARLANDS and the CHRISTMAS TREE appear in the room from this date to that date every year (month and day as MMDD: 1223 = December 23)
+const GARLAND_FROM=1223, GARLAND_TO=110;
+let forcedGarland=null;
+function garlandOn(){if(forcedGarland!==null)return forcedGarland;const d=new Date(),v=(d.getMonth()+1)*100+d.getDate();
+ return GARLAND_FROM<=GARLAND_TO?v>=GARLAND_FROM&&v<=GARLAND_TO:v>=GARLAND_FROM||v<=GARLAND_TO}
+// SEASON by the computer calendar: March–August = summer, September–February = winter
+// (spring uses summer and autumn uses winter until they have their own pictures)
+let forcedSeason=null, shownSeason="summer";
+function season(){if(forcedSeason)return forcedSeason;const m=new Date().getMonth();return m>=2&&m<=7?"summer":"winter"} // 0 = January
+function background(){const s=season();if(s===shownSeason)return;shownSeason=s;
+ for(const [c,p] of [["m","morning"],["e","evening"],["n","night"]])$(".bg."+c).src=`sprites/backgrounds/${p}_${s}.webp`}
+const lampOn=()=>S.placed.includes("lamp")&&(S.lampSet?.[0]===period()?S.lampSet[1]:period()!=="morning");
+const isSad=()=>Date.now()-S.touched>24*3600*1000; // nobody cared for 24 hours
+function dayCycle(){
+ if(period()==="night"){
+  if(!S.sleep&&!busy&&Date.now()>S.awakeUntil)S.sleep=true;
+  if(S.sleep)S.auto=true;
+ }else if(S.auto){S.sleep=S.auto=false;say("Good morning! ☀️")}
+}
+function pose(){
+ const p=busy||(S.sleep?"panda_sleep":isSad()?"panda_sad":idleFace||"panda");
+ const cur=$(".body.on");
+ const quick=id=>id==="blink"||id?.startsWith("panda_looking")||id==="panda_waving";
+ pet.classList.toggle("snap",quick(p)||quick(cur?.id)); // blinking and looking around are instant: a fade would make the panda see-through for a moment
+ document.querySelectorAll(".body").forEach(i=>i.classList.toggle("on",i.id===p));
+}
+let faceT;
+function face(name,ms){
+ if(idleFace||busy||S.sleep||isSad())return false;
+ idleFace=name;pose();clearTimeout(faceT);faceT=setTimeout(()=>{idleFace=null;pose()},ms);return true;
+}
+// the panda looks around now and then; a click brings its eyes back to you
+const LOOKS=["panda_looking_left_up","panda_looking_right_up","panda_looking_right_down","panda_looking_left_down"];
+let lastLook;
+function look(){const o=LOOKS.filter(k=>k!==lastLook);lastLook=o[Math.random()*o.length|0];face(lastLook,1300+Math.random()*1800)}
+function stopLook(){if(idleFace?.startsWith("panda_looking")||idleFace==="panda_waving"){clearTimeout(faceT);idleFace=null}}
+(function blink(){setTimeout(()=>{if(face("blink",170)&&Math.random()<.45)setTimeout(look,230);blink()},2500+Math.random()*3500)})(); // sometimes looks away right after a blink
+(function wander(){setTimeout(()=>{if(Math.random()<.7)look();wander()},6000+Math.random()*8000)})();
+// waves hello when the game starts and then every 25–50 seconds
+setTimeout(()=>face("panda_waving",2400),700);
+(function wave(){setTimeout(()=>{face("panda_waving",2400);wave()},25000+Math.random()*25000)})();
+setInterval(()=>{if(S.energy<35&&face("panda_yawning",2400))say("*yaaawn* 🥱")},12000);
+function render(){
+ pose();
+ background();
+ const curHat = S.hat || (garlandOn() ? "new_year_hat" : null);
+ if(curHat){const [l,t,w]=HATS[curHat].at;hat.src=`sprites/hats/${curHat}.webp`;hat.className=curHat;Object.assign(hat.style,{left:l+"%",top:t+"%",width:w+"%"})}
+ hat.style.display=curHat&&busy!=="panda_washing"?"":"none";
+ for(const k in STATS)$("#b_"+k).style.width=S[k]+"%";
+ $("#name").textContent=S.name+" ✎";$("#money").textContent=S.coins.toLocaleString("en-US");
+ $("#slp").textContent=S.sleep?"Wake up":"Sleep";
+ document.querySelectorAll(".item").forEach(i=>i.style.display=(S.placed.includes(i.dataset.item)||i.dataset.item==="shelf")&&(i.dataset.item!=="portrait"||+i.dataset.v===(S.pv|0))?"":"none");
+ fitFigures();
+ $("#room").className=season()+" "+period()+(garlandOn()?" xmas":"")+(S.sleep?" asleep":"")+(lampOn()?" lampon":"")+(playing?" playing":"");
+ bgm.muted=S.mute;bgm.volume=Math.min(1,MUSIC_VOLUME*vf());
+ if(loaded&&!S.placed.includes("radio")){bgm.pause();playing=loaded=false;$("#room").classList.remove("playing")}
+ $("#portraitBtn").style.display=S.placed.includes("portrait")?"block":"none";
+ $("#catBtn").style.display=S.placed.includes("cat")?"block":"none";
+ $("#radioBtn").style.display=S.placed.includes("radio")?"block":"none";
+ $("#player").style.display=loaded?"flex":"none";$("#pp").textContent=playing?"⏸":"▶";
+ $("#track").textContent="🎵 "+ALL[S.track][1];
+ $("#lampBtn").style.display=S.placed.includes("lamp")?"block":"none";
+ document.querySelectorAll("[data-a=eat],[data-a=wash],#play").forEach(b=>b.disabled=!!busy||S.sleep);
+ $("[data-a=sleep]").disabled=!!busy;
+ save();
+}
+
+// время идёт, даже когда игра закрыта; ниже 5 показатели не падают
+function tick(){
+ const m=Math.min((Date.now()-S.t)/60000,720);S.t=Date.now();
+ S.food=clamp(S.food-m*.5);S.clean=clamp(S.clean-m*.35);S.joy=clamp(S.joy-m*.4);
+ S.energy=clamp(S.energy+m*(S.sleep?12:-.3));
+ if(S.sleep&&S.energy>=100&&period()!=="night"){S.sleep=false;say("I slept so well! ☀️")}
+ dayCycle();
+ render();
+}
+
+function act(a){
+ S.touched=Date.now();
+ if(a==="sleep"){S.sleep=!S.sleep;S.auto=false;S.awakeUntil=S.sleep?0:Date.now()+10*60000; // at night she stays up 10 minutes
+  say(S.sleep?"Sweet dreams…":"Good morning!");beep(520,390);return render()}
+ const [key,pose,icon,text]=a==="eat"?["food","panda_eating","🎋","Yum yum!"]:["clean","panda_washing","🫧","Splish splash!"];
+ if(S[key]>95)return say(a==="eat"?"I'm already full!":"I'm already clean!");
+ busy=pose;say(text);fx(icon,7);beep(440,550,660);render();
+ setTimeout(()=>{busy=null;S[key]=clamp(S[key]+30);S.joy=clamp(S.joy+4);S.coins+=3;say("+3 coins, thank you!");beep(880,1175);render()},3200);
+}
+document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>act(b.dataset.a));
+
+let lastPet=0,lastFx=0,squish;
+pet.onpointerdown=e=>{if(e.button)return;
+ if(isSad())say("You're back! I missed you 💗");
+ S.touched=Date.now();stopLook();pose();if(S.sleep)return say("Shh… the panda is sleeping");
+ squish?.cancel(); // every click restarts the squish; "scale" doesn't break the breathing animation
+ squish=pet.animate([{scale:"1 1"},{scale:"1.08 .9",offset:.22},{scale:".96 1.05",offset:.55},{scale:"1.02 .98",offset:.8},{scale:"1 1"}],{duration:420,easing:"ease-out"});
+ const now=Date.now();
+ if(now-lastFx>180){lastFx=now;fx("💗",2);beep(700,900)}
+ if(now-lastPet>2000){lastPet=now;S.joy=clamp(S.joy+4);render()}};
+for(const ev of ["contextmenu","dragstart"])document.addEventListener(ev,e=>e.preventDefault());
+$("#name").onclick=()=>{
+ dlg.innerHTML=`<h3>Rename</h3><p style="margin-bottom:14px">What is your panda's name?</p><input id="rn" type="text" maxlength="14" autocomplete="off"><div class="two"><button id="rnc">Cancel</button><button id="rno">Save</button></div>`;
+ const rn=$("#rn");rn.value=S.name;dlg.showModal();rn.focus();rn.select();
+ const save=()=>{const n=rn.value.trim();if(n){S.name=n.slice(0,14);render()}dlg.close()};
+ $("#rno").onclick=save;$("#rnc").onclick=()=>dlg.close();rn.onkeydown=e=>{if(e.key==="Enter")save()}};
+function popit(sel){document.querySelectorAll(sel).forEach(i=>{i.squish?.cancel();i.squish=i.animate([{scale:"1 1"},{scale:"1.03 .93",offset:.22},{scale:".98 1.04",offset:.55},{scale:"1.01 .99",offset:.8},{scale:"1 1"}],{duration:420,easing:"ease-out"})})}
+$("#lampBtn").onclick=()=>{popit(".item[data-item=lamp],.lit");
+ S.lampSet=[period(),!lampOn()];beep(lampOn()?880:440);render()};
+// short "tuning" hiss
+function hiss(){if(S.mute||!S.vol)return;try{ac=ac||new AudioContext();const n=ac.sampleRate*.25|0,buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
+ f.type="bandpass";f.frequency.value=2200;g.gain.value=.077*vf();src.buffer=buf;src.connect(f).connect(g).connect(ac.destination);src.start()}catch(e){}}
+function playTrack(n){S.track=(n+ALL.length)%ALL.length;bgm.src="music/"+ALL[S.track][0];startMusic()}
+let bag=[],past=[];
+function randomTrack(){if(!bag.length)bag=ALL.map((_,i)=>i).filter(i=>i!==S.track&&(i<TRACKS.length||garlandOn()));
+ past.push(S.track);playTrack(bag.splice(Math.random()*bag.length|0,1)[0])}
+function startMusic(){playing=loaded=true;hiss();bgm.play().catch(()=>{playing=false;say("Can't play this track 🥺");render()});render()}
+// CAT SOUNDS: sounds/meow1.mp3 and meow2.mp3 (a random one when you tap the cat), sounds/purr.mp3 (instead, while the cat sleeps at night)
+let catAudio;
+function catSound(){if(S.mute||!S.vol)return;catAudio?.pause();
+ const night=period()==="night",a=new Audio(night?"sounds/purr.mp3":`sounds/meow${1+(Math.random()*2|0)}.mp3`);
+ a.volume=Math.min(1,vf()*(night?1:.7));a.play().catch(()=>{});catAudio=a}
+$("#portraitBtn").onclick=()=>{S.pv=((S.pv|0)+1)%4;popit(".item[data-item=portrait]");beep(784,988);render()}; // every click hangs the next painting (4 in total)
+$("#catBtn").onclick=()=>{popit(".item[data-item=cat]");catHearts();catSound();say(period()==="night"?"Zzz… 💤":"Meow~ 🐱")};
+$("#radioBtn").onclick=()=>{popit(".item[data-item=radio]");
+ if(loaded){bgm.pause();playing=loaded=false;hiss();return render()}
+ randomTrack()};
+$("#next").onclick=randomTrack;$("#prev").onclick=()=>playTrack(past.length?past.pop():S.track);
+bgm.onended=randomTrack;
+$("#pp").onclick=()=>{if(playing){bgm.pause();playing=false}else{bgm.play().catch(()=>{});playing=true}render()};
+bgm.ontimeupdate=()=>{$("#pbar i").style.width=(bgm.duration?bgm.currentTime/bgm.duration*100:0)+"%"};
+$("#pbar").onclick=e=>{if(bgm.duration){const r=e.currentTarget.getBoundingClientRect();bgm.currentTime=(e.clientX-r.left)/r.width*bgm.duration}};
+setInterval(()=>{if(!playing)return;const e=document.createElement("span");e.className="note";e.textContent="♪♫♬"[Math.random()*3|0];
+ e.style.setProperty("--dx",(Math.random()-.7)*90+"px");e.style.setProperty("--rot",(Math.random()-.5)*50+"deg");$("#scene").append(e);setTimeout(()=>e.remove(),2700)},600);
+// FULL SCREEN: browsers only allow it after a click, so the first click / key press switches it on
+const FS_IN='<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',FS_OUT='<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+if(!document.fullscreenEnabled)$("#fs").style.display="none";
+const fsIcon=()=>{$("#fs").innerHTML=document.fullscreenElement?FS_OUT:FS_IN;$("#fs").title=document.fullscreenElement?"Exit full screen":"Full screen"};
+document.addEventListener("fullscreenchange",fsIcon);fsIcon();
+$("#fs").onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});
+if(START_FULLSCREEN&&document.fullscreenEnabled){const go=()=>{removeEventListener("click",go);removeEventListener("keydown",go);if(!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{})};addEventListener("click",go);addEventListener("keydown",go)}
+$("#cfg").onclick=()=>{modal(`<h3>Settings</h3><div class="set"><span>Master volume</span><b id="vv">${S.vol}%</b></div><input id="vol" type="range" min="0" max="100" value="${S.vol}" style="--p:${S.vol}%">`);
+ $("#vol").oninput=e=>{S.vol=+e.target.value;$("#vv").textContent=S.vol+"%";e.target.style.setProperty("--p",S.vol+"%");render()};
+ $("#vol").onchange=()=>beep(700,900)};
+
+const dlg=$("#dlg");
+function modal(html){dlg.innerHTML=html+'<button onclick="dlg.close()">Close</button>';if(!dlg.open)dlg.showModal()}
+function shop(){
+ modal(`<h3>Shop · ${S.coins} 🪙</h3><h4 style="margin-top:10px">Room</h4><div class="shop">`+Object.entries(ITEMS).map(([k,it])=>{const own=S.items.includes(k);return `<button data-i="${k}" ${!own&&S.coins<it.p?"disabled":""}><img src="sprites/decor/${k}/icon.webp" alt="">${it.n}<br>${S.placed.includes(k)?"Put away":own?"Place":it.p+" 🪙"}</button>`}).join("")+`</div><h4>Outfits</h4><div class="shop">`+Object.entries(HATS).map(([k,h])=>{const own=S.own.includes(k);return `<button data-h="${k}" ${!own&&S.coins<h.p?"disabled":""}><img src="sprites/hats/${k}.webp" alt="">${h.n}<br>${S.hat===k?"Take off":own?"Wear":h.p+" 🪙"}</button>`}).join("")+"</div>");
+ dlg.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{const k=b.dataset.i;
+  if(!S.items.includes(k)){S.coins-=ITEMS[k].p;S.items.push(k);S.placed.push(k);S.joy=clamp(S.joy+15);fx("✨",8);beep(660,880,1100)}
+  else S.placed=S.placed.includes(k)?S.placed.filter(v=>v!==k):[...S.placed,k];
+  render();shop()});
+ dlg.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{const k=b.dataset.h;
+  if(!S.own.includes(k)){S.coins-=HATS[k].p;S.own.push(k);S.hat=k;S.joy=clamp(S.joy+15);fx("✨",8);beep(660,880,1100)}else S.hat=S.hat===k?null:k;
+  render();shop()});
+}
+$("#shopBtn").onclick=shop;
+$("#gift").onclick=()=>{const d=new Date().toDateString(),note=NOTES[Math.floor(Math.random()*NOTES.length)];let extra="More coins tomorrow";
+ if(S.gift!==d){S.gift=d;S.coins+=20;extra="+20 coins";beep(523,659,784,1047);render()}
+ modal(`<h3>For you, ${HER}</h3><p style="margin:16px 0;font-size:17px">${note}</p><p style="margin-bottom:14px">${extra}</p>`)};
+
+// mini game: catch coins in the basket, avoid rain clouds
+const game=$("#game"),cat=$("#catcher");let x=0; // x = basket position
+game.onpointermove=game.onpointerdown=e=>{const r=game.getBoundingClientRect();x=(e.clientX-r.left)*game.clientWidth/r.width} // works with the big-screen scaling too;
+onkeydown=e=>{if(e.key==="ArrowLeft")x-=40;if(e.key==="ArrowRight")x+=40};
+function basket(){
+ S.touched=Date.now();busy="panda";render();game.style.display="block";
+ const W=game.clientWidth,H=game.clientHeight,SIZE=240,BASKET=.7,RIM=H-SIZE*.63+8;x=W/2;
+ let got=0,drops=[],last=performance.now(),left=20,wait=0,prev=x,dir=1,face=1;
+ (function frame(now){
+  const dt=Math.max(0,Math.min((now-last)/1000,.05));last=now;left-=dt;wait-=dt;
+  x=Math.max(30,Math.min(W-30,x));
+  if(Math.abs(x-prev)>1.5)dir=x>prev?1:-1;prev=x;
+  face+=(dir-face)*Math.min(1,dt*16); // smooth turn
+  cat.style.transform=`translateX(${x-SIZE*(.5+face*(BASKET-.5))}px) scaleX(${face})`;
+  if(wait<0&&left>1){wait=.5;const bad=Math.random()<.22,el=document.createElement(bad?"span":"img");el.className="drop";if(bad)el.textContent="🌧️";else el.src="sprites/ui/coin.webp";game.append(el);drops.push({el,bad,x:Math.random()*(W-60),y:-60,v:H*(.3+Math.random()*.15)})}
+  drops=drops.filter(d=>{d.y+=d.v*dt;d.el.style.transform=`translate(${d.x}px,${d.y}px)`;
+   const cy=d.y+30,hit=cy>RIM-15&&cy<RIM+40&&Math.abs(d.x+30-x)<52;
+   if(hit){got=Math.max(0,got+(d.bad?-9:3));beep(d.bad?180:988)}
+   if(hit||d.y>H){d.el.remove();return false}return true});
+  $("#score").textContent=`Coins: ${got} · ${Math.max(0,Math.ceil(left))} s`;
+  if(left>0)return requestAnimationFrame(frame);
+  drops.forEach(d=>d.el.remove());game.style.display="none";busy=null;
+  S.coins+=got;S.joy=clamp(S.joy+25);S.energy=clamp(S.energy-10);say(`Yay! +${got} coins`);fx("🪙",6);render();
+ })(last);
+}
+// ===== MINI GAMES: every game gets (canvas, setScore, end) and returns {stop, coins}; end() pays the coins out
+let mgKey=null;addEventListener("keydown",e=>{if(mgKey&&mgKey(e))e.preventDefault()});
+function mini(title,start,pad){
+ S.touched=Date.now();busy="panda";render();dlg.close();
+ mg.style.display="flex";mgpad.style.display=pad?"flex":"none";mgpad.innerHTML=pad||"";mgpad.onpointerdown=e=>{const k=e.target.dataset.k;if(k)mgKey?.({key:k,preventDefault(){}})};
+ let over=false,api;
+ const end=()=>{if(over)return;over=true;api.stop();mgKey=null;mg.style.display="none";busy=null;const c=api.coins();
+  S.coins+=c;S.joy=clamp(S.joy+25);S.energy=clamp(S.energy-10);say(c?`Great game! +${c} coins`:"Good try! 💗");if(c)fx("🪙",6);beep(660,880);render()};
+ api=start(mgc,t=>mgs.textContent=title+" · "+t,()=>setTimeout(end,700));mgc.style.setProperty("--r",mgc.width/mgc.height);mgx.onclick=end}
+function snake(cv,show,over){const N=20,C=24,g=cv.getContext("2d");cv.width=cv.height=N*C;
+ let s=[[10,10],[9,10],[8,10]],d=[1,0],nd=d,score=0,dead=false,t;
+ const spawn=()=>{let p;do p=[Math.random()*N|0,Math.random()*N|0];while(s.some(q=>q[0]==p[0]&&q[1]==p[1]));return p};let f=spawn();
+ const turn=(x,y)=>{if(x+d[0]||y+d[1])nd=[x,y]};
+ mgKey=e=>{const m={ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0],ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1]}[e.key];if(!m)return false;turn(...m);return true};
+ let sx,sy;cv.onpointerdown=e=>{sx=e.clientX;sy=e.clientY};
+ cv.onpointermove=e=>{if(sx==null||e.buttons==0&&e.pointerType=="mouse")return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.hypot(dx,dy)<22)return;Math.abs(dx)>Math.abs(dy)?turn(Math.sign(dx),0):turn(0,Math.sign(dy));sx=e.clientX;sy=e.clientY};
+ const draw=()=>{g.fillStyle="#fff7fa";g.fillRect(0,0,N*C,N*C);g.fillStyle="#ffeaf2";for(let i=0;i<N;i++)for(let j=0;j<N;j++)if((i+j)%2)g.fillRect(i*C,j*C,C,C);
+  g.font=C-4+"px serif";g.textBaseline="middle";g.textAlign="center";g.fillText("🎋",f[0]*C+C/2,f[1]*C+C/2+1);
+  s.forEach((p,i)=>{g.fillStyle=i?"#ff8fb5":"#e8588d";g.beginPath();g.roundRect(p[0]*C+1,p[1]*C+1,C-2,C-2,i?7:9);g.fill()});
+  g.fillStyle="#fff";[[-4,-3],[4,-3]].forEach(([a,b])=>{g.beginPath();g.arc(s[0][0]*C+C/2+a+d[0]*3,s[0][1]*C+C/2+b+d[1]*3,2.4,0,7);g.fill()});
+  if(dead){g.fillStyle="#5a2340cc";g.fillRect(0,0,N*C,N*C);g.fillStyle="#fff";g.font="bold 34px Comfortaa";g.fillText("Game over",N*C/2,N*C/2)}};
+ (function tick(){if(dead)return;d=nd;const h=[s[0][0]+d[0],s[0][1]+d[1]];
+  if(h[0]<0||h[1]<0||h[0]>=N||h[1]>=N||s.some(q=>q[0]==h[0]&&q[1]==h[1])){dead=true;beep(220,165);draw();over();return}
+  s.unshift(h);if(h[0]==f[0]&&h[1]==f[1]){score++;f=spawn();beep(784)}else s.pop();
+  show(`${score} 🎋 · ${Math.min(score*6,120)} 🪙`);draw();t=setTimeout(tick,Math.max(65,135-score*3))})();
+ return{stop(){dead=true;clearTimeout(t);cv.onpointerdown=cv.onpointermove=null},coins:()=>Math.min(score*6,120)}}
+const TET=[[[1,1,1,1]],[[1,1],[1,1]],[[0,1,0],[1,1,1]],[[1,0,0],[1,1,1]],[[0,0,1],[1,1,1]],[[0,1,1],[1,1,0]],[[1,1,0],[0,1,1]]],TCOL=["","#7fd8e8","#ffd86b","#c79bf0","#7aa8f5","#ffb06b","#7fd98f","#ff8aa8"];
+function tetris(cv,show,over){const W=10,H=20,C=24,g=cv.getContext("2d");cv.width=W*C;cv.height=H*C;
+ let b=Array.from({length:H},()=>Array(W).fill(0)),lines=0,pieces=0,bag=[],p,dead=false,t;
+ const rot=m=>m[0].map((_,i)=>m.map(r=>r[i]).reverse()),coins=()=>Math.min(180,lines*15+3*(pieces/6|0));
+ const ok=(m,x,y)=>m.every((r,j)=>r.every((v,i)=>!v||x+i>=0&&x+i<W&&y+j<H&&!(y+j>=0&&b[y+j][x+i])));
+ function spawn(){if(!bag.length)bag=[0,1,2,3,4,5,6].sort(()=>Math.random()-.5);const k=bag.pop();p={m:TET[k],c:k+1,x:3,y:0};pieces++;if(!ok(p.m,p.x,p.y)){dead=true;beep(220,165);draw();over()}}
+ const move=(dx,dy)=>ok(p.m,p.x+dx,p.y+dy)?(p.x+=dx,p.y+=dy,true):false;
+ function lock(){p.m.forEach((r,j)=>r.forEach((v,i)=>{if(v&&p.y+j>=0)b[p.y+j][p.x+i]=p.c}));
+  const keep=b.filter(r=>r.some(v=>!v)),n=H-keep.length;while(keep.length<H)keep.unshift(Array(W).fill(0));b=keep;if(n){lines+=n;beep(784,1047)}spawn()}
+ function rotate(){const m=rot(p.m);for(const o of[0,-1,1,-2,2])if(ok(m,p.x+o,p.y)){p.m=m;p.x+=o;return}}
+ mgKey=e=>{if(dead)return false;const k=e.key;
+  if(k=="ArrowLeft")move(-1,0);else if(k=="ArrowRight")move(1,0);else if(k=="ArrowDown"){if(!move(0,1))lock()}else if(k=="ArrowUp")rotate();else if(k==" "){while(move(0,1));lock()}else return false;
+  draw();return true};
+ function draw(){g.fillStyle="#fff7fa";g.fillRect(0,0,W*C,H*C);g.strokeStyle="#ffe1ec";for(let i=1;i<W;i++){g.beginPath();g.moveTo(i*C,0);g.lineTo(i*C,H*C);g.stroke()}for(let j=1;j<H;j++){g.beginPath();g.moveTo(0,j*C);g.lineTo(W*C,j*C);g.stroke()}
+  const cell=(x,y,c)=>{g.fillStyle=TCOL[c];g.beginPath();g.roundRect(x*C+1,y*C+1,C-2,C-2,6);g.fill()};
+  b.forEach((r,y)=>r.forEach((v,x)=>v&&cell(x,y,v)));if(p&&!dead)p.m.forEach((r,j)=>r.forEach((v,i)=>v&&cell(p.x+i,p.y+j,p.c)));
+  show(`${lines} lines · ${coins()} 🪙`);
+  if(dead){g.fillStyle="#5a2340cc";g.fillRect(0,0,W*C,H*C);g.fillStyle="#fff";g.font="bold 28px Comfortaa";g.textAlign="center";g.fillText("Game over",W*C/2,H*C/2)}}
+ spawn();draw();(function tick(){if(dead)return;if(!move(0,1))lock();draw();t=setTimeout(tick,Math.max(110,650-lines*25))})();
+ return{stop(){dead=true;clearTimeout(t)},coins}}
+function rain(cv,show,over){const W=cv.width=480,H=cv.height=480,g=cv.getContext("2d"),img=new Image();img.src="sprites/ui/coin.webp";
+ let a=[],got=0,left=20,wait=0,last=performance.now(),stop=false,flash=0;
+ cv.onpointerdown=e=>{const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width,py=(e.clientY-r.top)*H/r.height;
+  for(let i=a.length-1;i>=0;i--){const c=a[i];if(Math.hypot(c.x-px,c.y-py)<34){a.splice(i,1);if(c.bad){got=Math.max(0,got-9);flash=.3;beep(180)}else{got+=3;beep(988)}break}}};
+ (function frame(now){if(stop)return;const dt=Math.min((now-last)/1000,.05);last=now;left-=dt;wait-=dt;flash-=dt;
+  if(wait<0&&left>1){wait=Math.max(.22,.5-(20-left)*.012);a.push({x:30+Math.random()*(W-60),y:-30,v:130+Math.random()*90+(20-left)*5,bad:Math.random()<.15})}
+  a=a.filter(c=>(c.y+=c.v*dt)<H+40);
+  g.fillStyle=flash>0?"#ffc2d4":"#fff7fa";g.fillRect(0,0,W,H);g.textAlign="center";g.textBaseline="middle";g.font="40px serif";
+  a.forEach(c=>c.bad?g.fillText("🌧️",c.x,c.y):g.drawImage(img,c.x-30,c.y-30,60,60));
+  show(`${got} 🪙 · ${Math.max(0,Math.ceil(left))} s`);
+  if(left>0)return requestAnimationFrame(frame);stop=true;over()})(last);
+ return{stop(){stop=true;cv.onpointerdown=null},coins:()=>got}}
+$("#play").onclick=()=>{
+ if(S.energy<15)return say("I'm tired, I want to sleep…");
+ modal(`<h3>Play</h3><div class="shop" style="grid-template-columns:1fr 1fr">`+[["basket","🧺","Panda's basket","Catch the coins"],["snake","🐍","Snake","Eat the bamboo"],["tetris","🧱","Tetris","Clear the lines"],["rain","🌧️","Coin rain","Tap the coins"]].map(([k,e,n,h])=>`<button data-g="${k}"><b style="font-size:30px">${e}</b>${n}<br><small>${h}</small></button>`).join("")+"</div>");
+ dlg.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{const k=b.dataset.g;
+  if(k=="basket"){dlg.close();basket()}
+  else if(k=="snake")mini("Snake",snake);
+  else if(k=="tetris")mini("Tetris",tetris,'<button data-k="ArrowLeft">◀</button><button data-k="ArrowUp">⟳</button><button data-k="ArrowRight">▶</button><button data-k="ArrowDown">▼</button><button data-k=" ">⤓</button>');
+  else mini("Coin rain",rain)})};
+if($("#tTime"))$("#tTime").onclick=e=>{const L=[null,"morning","evening","night"];forced=L[(L.indexOf(forced)+1)%L.length];S.awakeUntil=0;e.target.textContent="Time: "+(forced||"auto");tick()};
+if($("#tSeason"))$("#tSeason").onclick=e=>{const L=[null,"summer","winter"];forcedSeason=L[(L.indexOf(forcedSeason)+1)%L.length];e.target.textContent="Season: "+(forcedSeason||"auto");render()};
+if($("#tGarland"))$("#tGarland").onclick=e=>{const L=[null,true,false];forcedGarland=L[(L.indexOf(forcedGarland)+1)%3];e.target.textContent="Xmas decor: "+(forcedGarland===null?"auto":forcedGarland?"on":"off");render()};
+(function snow(){const cv=$("#snow"),g=cv.getContext("2d"),W=cv.width=300,H=cv.height=360,F=[];
+ for(let i=0;i<75;i++){const r=.8+Math.random()*2.2;F.push({x:Math.random()*W,y:Math.random()*H,r,v:8+r*9+Math.random()*10,ph:Math.random()*6.3,sw:5+Math.random()*12})}
+ let last=performance.now();
+ (function frame(now){const dt=Math.min((now-last)/1000,.05);last=now;g.clearRect(0,0,W,H);
+  if(season()==="winter"){g.fillStyle="#fff";for(const f of F){f.y+=f.v*dt;f.ph+=dt*.7;if(f.y>H+4){f.y=-4;f.x=Math.random()*W}
+   g.globalAlpha=.4+f.r*.2;g.beginPath();g.arc(f.x+Math.sin(f.ph)*f.sw,f.y,f.r,0,7);g.fill()}}
+  requestAnimationFrame(frame)})(last)})();
+tick();setInterval(tick,2000);
+if(isSad())say("I missed you… 🥺");
+if(!$("#say").textContent)say(`Hi, ${HER}! 💗`);
+</script></body></html>
