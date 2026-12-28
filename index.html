@@ -160,7 +160,6 @@ dialog::backdrop{background:#6b2d4a66}
 <button id="tSeason">Season: auto</button>
 <button id="tGarland">Xmas decor: auto</button>
 <button onclick="S.energy=20;render()">Make tired</button>
-<button onclick="S.touched=0;render()">24h without care</button>
 </div>
 <script>
 // ===== YOU CAN EDIT THIS =====
@@ -169,6 +168,7 @@ setUI();addEventListener("resize",setUI);
 const SHOW_TEST_BUTTONS = false; // false = hides all the test buttons (bottom right)
 if(!SHOW_TEST_BUTTONS)document.getElementById("cheat").remove();
 const START_FULLSCREEN = true;  // the first click or key press puts the game on full screen
+const GIFTS_PER_DAY = 5;         // how many times a day the Gift button gives coins (20 each)
 const HER = "my love";          // how the panda calls her
 const NOTES = ["Hewoooo bewa kitiiiiik i love u sooo much muah muah mmmmmmmmmuah 💗💗💗","Your'e my cutiest baby girl in the whole entrie universe my baby bewa💗💗💗","Make sure you ate loooots of yummy food today my красотка kotik","I hope you enjoying the game and have lots of fun with panda🐼 and kotik🐾","Who's this beauty we have here? Aaaa it's my baby princess bewushkaaa yappyyyyyyy hewooooooo","Even the panda isn't as cute as you(sowwy panda it's true)"];
 // HATS. at: [left, top, size] in % of the panda picture.
@@ -182,7 +182,7 @@ const HATS = {
  halo:            {n:"Halo",           p:300, at:[5,   -7,    90]},
  dovakin_helmet:  {n:"Dovahkiin helm", p:250, at:[3.8, 3.5,   92]},
  crown:           {n:"Crown",          p:350, at:[36,  -4.0,   28]},
- new_year_hat:    {n:"New Year hat",   p:100, at:[3.9, 0,   92]}
+ new_year_hat:    {n:"New Year hat",   p:0,   at:[3.9, 0,   92]}
 };
 // MUSIC: put the file into the music folder and add a line ["file name.mp3","Artist - Title"] to the list. Any file name works.
 const TRACKS=[
@@ -225,7 +225,7 @@ const ITEMS = {
 // =============================
 const STATS={food:"Food",clean:"Clean",energy:"Energy",joy:"Joy"};
 const $=s=>document.querySelector(s);
-let S={name:"Panda",touched:Date.now(),awakeUntil:0,auto:false,coins:30,food:70,clean:70,energy:80,joy:70,own:[],hat:null,vol:50,track:0,items:[],placed:[],lampSet:null,sleep:false,gift:"",t:Date.now(),mute:false};
+let S={name:"Panda",awakeUntil:0,auto:false,coins:30,food:70,clean:70,energy:80,joy:70,own:[],hat:null,vol:50,track:0,items:[],placed:[],lampSet:null,sleep:false,gift:"",t:Date.now(),mute:false};
 try{Object.assign(S,JSON.parse(localStorage.getItem("panda")))}catch(e){}
 S.own=S.own.filter(k=>HATS[k]);if(S.hat&&!HATS[S.hat])S.hat=null; // a hat that no longer exists
 if(S.name==="Бамбуша")S.name="Panda";
@@ -238,7 +238,7 @@ for(const k of ["shelf",...Object.keys(ITEMS),"portrait2","portrait3","portrait4
  const i=new Image();i.src=`sprites/decor/${k}/${p}.webp`;i.className=`bg item ${cls}`;i.dataset.item=k.replace(/\d$/,"");i.dataset.v=/\d$/.test(k)?k.slice(-1)-1:0;i.alt=""; // portrait2..4 = other paintings for the same wall spot
  if(ITEMS[k]?.at){const [dx,dy,sc]=ITEMS[k].at,[bx,by]=ITEMS[k].base;i.style.transformOrigin=`${bx}% ${by}%`}
  $("#scene").insertBefore(i,k.startsWith("portrait")?$(".garland"):$(".lit"));}
-for(const k of ["panda","panda_eating","panda_sad","panda_sleep","panda_washing","blink","panda_yawning","panda_waving","panda_looking_left_up","panda_looking_right_up","panda_looking_right_down","panda_looking_left_down"]){
+for(const k of ["panda","panda_eating","panda_sleep","panda_washing","blink","panda_yawning","panda_waving","panda_looking_left_up","panda_looking_right_up","panda_looking_right_down","panda_looking_left_down"]){
  const i=new Image();i.src=`sprites/panda/${k}.webp`;i.className="body";i.id=k;i.alt="";pet.append(i);i.decode?.().catch(()=>{});}
 for(let i=0;i<22;i++){const f=document.createElement("i");f.className="fly";const r=(a,b)=>a+Math.random()*(b-a);
  Object.assign(f.style,{left:r(12,88)+"%",top:r(18,82)+"%",animationDelay:`-${r(0,9)}s`});
@@ -284,7 +284,6 @@ function season(){if(forcedSeason)return forcedSeason;const m=new Date().getMont
 function background(){const s=season();if(s===shownSeason)return;shownSeason=s;
  for(const [c,p] of [["m","morning"],["e","evening"],["n","night"]])$(".bg."+c).src=`sprites/backgrounds/${p}_${s}.webp`}
 const lampOn=()=>S.placed.includes("lamp")&&(S.lampSet?.[0]===period()?S.lampSet[1]:period()!=="morning");
-const isSad=()=>Date.now()-S.touched>24*3600*1000; // nobody cared for 24 hours
 function dayCycle(){
  if(period()==="night"){
   if(!S.sleep&&!busy&&Date.now()>S.awakeUntil)S.sleep=true;
@@ -292,7 +291,7 @@ function dayCycle(){
  }else if(S.auto){S.sleep=S.auto=false;say("Good morning! ☀️")}
 }
 function pose(){
- const p=busy||(S.sleep?"panda_sleep":isSad()?"panda_sad":idleFace||"panda");
+ const p=busy||(S.sleep?"panda_sleep":idleFace||"panda");
  const cur=$(".body.on");
  const quick=id=>id==="blink"||id?.startsWith("panda_looking")||id==="panda_waving";
  pet.classList.toggle("snap",quick(p)||quick(cur?.id)); // blinking and looking around are instant: a fade would make the panda see-through for a moment
@@ -300,7 +299,7 @@ function pose(){
 }
 let faceT;
 function face(name,ms){
- if(idleFace||busy||S.sleep||isSad())return false;
+ if(idleFace||busy||S.sleep)return false;
  idleFace=name;pose();clearTimeout(faceT);faceT=setTimeout(()=>{idleFace=null;pose()},ms);return true;
 }
 // the panda looks around now and then; a click brings its eyes back to you
@@ -350,7 +349,6 @@ function tick(){
 }
 
 function act(a){
- S.touched=Date.now();
  if(a==="sleep"){S.sleep=!S.sleep;S.auto=false;S.awakeUntil=S.sleep?0:Date.now()+10*60000; // at night she stays up 10 minutes
   say(S.sleep?"Sweet dreams…":"Good morning!");beep(520,390);return render()}
  const [key,pose,icon,text]=a==="eat"?["food","panda_eating","🎋","Yum yum!"]:["clean","panda_washing","🫧","Splish splash!"];
@@ -362,8 +360,7 @@ document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>act(b.dataset.a))
 
 let lastPet=0,lastFx=0,squish;
 pet.onpointerdown=e=>{if(e.button)return;
- if(isSad())say("You're back! I missed you 💗");
- S.touched=Date.now();stopLook();pose();if(S.sleep)return say("Shh… the panda is sleeping");
+ stopLook();pose();if(S.sleep)return say("Shh… the panda is sleeping");
  squish?.cancel(); // every click restarts the squish; "scale" doesn't break the breathing animation
  squish=pet.animate([{scale:"1 1"},{scale:"1.08 .9",offset:.22},{scale:".96 1.05",offset:.55},{scale:"1.02 .98",offset:.8},{scale:"1 1"}],{duration:420,easing:"ease-out"});
  const now=Date.now();
@@ -418,7 +415,7 @@ $("#cfg").onclick=()=>{modal(`<h3>Settings</h3><div class="set"><span>Master vol
 const dlg=$("#dlg");
 function modal(html){dlg.innerHTML=html+'<button onclick="dlg.close()">Close</button>';if(!dlg.open)dlg.showModal()}
 function shop(){
- modal(`<h3>Shop · ${S.coins} 🪙</h3><h4 style="margin-top:10px">Room</h4><div class="shop">`+Object.entries(ITEMS).map(([k,it])=>{const own=S.items.includes(k);return `<button data-i="${k}" ${!own&&S.coins<it.p?"disabled":""}><img src="sprites/decor/${k}/icon.webp" alt="">${it.n}<br>${S.placed.includes(k)?"Put away":own?"Place":it.p+" 🪙"}</button>`}).join("")+`</div><h4>Outfits</h4><div class="shop">`+Object.entries(HATS).map(([k,h])=>{const own=S.own.includes(k);return `<button data-h="${k}" ${!own&&S.coins<h.p?"disabled":""}><img src="sprites/hats/${k}.webp" alt="">${h.n}<br>${S.hat===k?"Take off":own?"Wear":h.p+" 🪙"}</button>`}).join("")+"</div>");
+ modal(`<h3>Shop · ${S.coins} 🪙</h3><h4 style="margin-top:10px">Room</h4><div class="shop">`+Object.entries(ITEMS).map(([k,it])=>{const own=S.items.includes(k);return `<button data-i="${k}" ${!own&&S.coins<it.p?"disabled":""}><img src="sprites/decor/${k}/icon.webp" alt="">${it.n}<br>${S.placed.includes(k)?"Put away":own?"Place":it.p+" 🪙"}</button>`}).join("")+`</div><h4>Outfits</h4><div class="shop">`+Object.entries(HATS).map(([k,h])=>{const own=S.own.includes(k);return `<button data-h="${k}" ${!own&&S.coins<h.p?"disabled":""}><img src="sprites/hats/${k}.webp" alt="">${h.n}<br>${S.hat===k?"Take off":own?"Wear":h.p?h.p+" 🪙":"Free"}</button>`}).join("")+"</div>");
  dlg.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{const k=b.dataset.i;
   if(!S.items.includes(k)){S.coins-=ITEMS[k].p;S.items.push(k);S.placed.push(k);S.joy=clamp(S.joy+15);fx("✨",8);beep(660,880,1100)}
   else S.placed=S.placed.includes(k)?S.placed.filter(v=>v!==k):[...S.placed,k];
@@ -429,7 +426,8 @@ function shop(){
 }
 $("#shopBtn").onclick=shop;
 $("#gift").onclick=()=>{const d=new Date().toDateString(),note=NOTES[Math.floor(Math.random()*NOTES.length)];let extra="More coins tomorrow";
- if(S.gift!==d){S.gift=d;S.coins+=20;extra="+20 coins";beep(523,659,784,1047);render()}
+ if(S.gift!==d){S.gift=d;S.giftN=0}else if(S.giftN==null)S.giftN=1; // (an old save that already took today's gift counts as 1)
+ if(S.giftN<GIFTS_PER_DAY){S.giftN++;S.coins+=20;extra=`+20 coins (${S.giftN}/${GIFTS_PER_DAY} today)`;beep(523,659,784,1047);render()}
  modal(`<h3>For you, ${HER}</h3><p style="margin:16px 0;font-size:17px">${note}</p><p style="margin-bottom:14px">${extra}</p>`)};
 
 // mini game: catch coins in the basket, avoid rain clouds
@@ -437,7 +435,7 @@ const game=$("#game"),cat=$("#catcher");let x=0; // x = basket position
 game.onpointermove=game.onpointerdown=e=>{const r=game.getBoundingClientRect();x=(e.clientX-r.left)*game.clientWidth/r.width} // works with the big-screen scaling too;
 onkeydown=e=>{if(e.key==="ArrowLeft")x-=40;if(e.key==="ArrowRight")x+=40};
 function basket(){
- S.touched=Date.now();busy="panda";render();game.style.display="block";
+ busy="panda";render();game.style.display="block";
  const W=game.clientWidth,H=game.clientHeight,SIZE=240,BASKET=.7,RIM=H-SIZE*.63+8;x=W/2;
  let got=0,drops=[],last=performance.now(),left=20,wait=0,prev=x,dir=1,face=1;
  (function frame(now){
@@ -449,7 +447,7 @@ function basket(){
   if(wait<0&&left>1){wait=.5;const bad=Math.random()<.22,el=document.createElement(bad?"span":"img");el.className="drop";if(bad)el.textContent="🌧️";else el.src="sprites/ui/coin.webp";game.append(el);drops.push({el,bad,x:Math.random()*(W-60),y:-60,v:H*(.3+Math.random()*.15)})}
   drops=drops.filter(d=>{d.y+=d.v*dt;d.el.style.transform=`translate(${d.x}px,${d.y}px)`;
    const cy=d.y+30,hit=cy>RIM-15&&cy<RIM+40&&Math.abs(d.x+30-x)<52;
-   if(hit){got=Math.max(0,got+(d.bad?-9:3));beep(d.bad?180:988)}
+   if(hit){got=Math.max(0,got+(d.bad?-18:6));beep(d.bad?180:988)}
    if(hit||d.y>H){d.el.remove();return false}return true});
   $("#score").textContent=`Coins: ${got} · ${Math.max(0,Math.ceil(left))} s`;
   if(left>0)return requestAnimationFrame(frame);
@@ -460,7 +458,7 @@ function basket(){
 // ===== MINI GAMES: every game gets (canvas, setScore, end) and returns {stop, coins}; end() pays the coins out
 let mgKey=null;addEventListener("keydown",e=>{if(mgKey&&mgKey(e))e.preventDefault()});
 function mini(title,start,pad){
- S.touched=Date.now();busy="panda";render();dlg.close();
+ busy="panda";render();dlg.close();
  mg.style.display="flex";mgpad.style.display=pad?"flex":"none";mgpad.innerHTML=pad||"";mgpad.onpointerdown=e=>{const k=e.target.dataset.k;if(k)mgKey?.({key:k,preventDefault(){}})};
  let over=false,api;
  const end=()=>{if(over)return;over=true;api.stop();mgKey=null;mg.style.display="none";busy=null;const c=api.coins();
@@ -481,12 +479,12 @@ function snake(cv,show,over){const N=20,C=24,g=cv.getContext("2d");cv.width=cv.h
  (function tick(){if(dead)return;d=nd;const h=[s[0][0]+d[0],s[0][1]+d[1]];
   if(h[0]<0||h[1]<0||h[0]>=N||h[1]>=N||s.some(q=>q[0]==h[0]&&q[1]==h[1])){dead=true;beep(220,165);draw();over();return}
   s.unshift(h);if(h[0]==f[0]&&h[1]==f[1]){score++;f=spawn();beep(784)}else s.pop();
-  show(`${score} 🎋 · ${Math.min(score*6,120)} 🪙`);draw();t=setTimeout(tick,Math.max(65,135-score*3))})();
- return{stop(){dead=true;clearTimeout(t);cv.onpointerdown=cv.onpointermove=null},coins:()=>Math.min(score*6,120)}}
+  show(`${score} 🎋 · ${Math.min(score*12,240)} 🪙`);draw();t=setTimeout(tick,Math.max(65,135-score*3))})();
+ return{stop(){dead=true;clearTimeout(t);cv.onpointerdown=cv.onpointermove=null},coins:()=>Math.min(score*12,240)}}
 const TET=[[[1,1,1,1]],[[1,1],[1,1]],[[0,1,0],[1,1,1]],[[1,0,0],[1,1,1]],[[0,0,1],[1,1,1]],[[0,1,1],[1,1,0]],[[1,1,0],[0,1,1]]],TCOL=["","#7fd8e8","#ffd86b","#c79bf0","#7aa8f5","#ffb06b","#7fd98f","#ff8aa8"];
 function tetris(cv,show,over){const W=10,H=20,C=24,g=cv.getContext("2d");cv.width=W*C;cv.height=H*C;
  let b=Array.from({length:H},()=>Array(W).fill(0)),lines=0,pieces=0,bag=[],p,dead=false,t;
- const rot=m=>m[0].map((_,i)=>m.map(r=>r[i]).reverse()),coins=()=>Math.min(180,lines*15+3*(pieces/6|0));
+ const rot=m=>m[0].map((_,i)=>m.map(r=>r[i]).reverse()),coins=()=>Math.min(360,lines*30+6*(pieces/6|0));
  const ok=(m,x,y)=>m.every((r,j)=>r.every((v,i)=>!v||x+i>=0&&x+i<W&&y+j<H&&!(y+j>=0&&b[y+j][x+i])));
  function spawn(){if(!bag.length)bag=[0,1,2,3,4,5,6].sort(()=>Math.random()-.5);const k=bag.pop();p={m:TET[k],c:k+1,x:3,y:0};pieces++;if(!ok(p.m,p.x,p.y)){dead=true;beep(220,165);draw();over()}}
  const move=(dx,dy)=>ok(p.m,p.x+dx,p.y+dy)?(p.x+=dx,p.y+=dy,true):false;
@@ -506,7 +504,7 @@ function tetris(cv,show,over){const W=10,H=20,C=24,g=cv.getContext("2d");cv.widt
 function rain(cv,show,over){const W=cv.width=480,H=cv.height=480,g=cv.getContext("2d"),img=new Image();img.src="sprites/ui/coin.webp";
  let a=[],got=0,left=20,wait=0,last=performance.now(),stop=false,flash=0;
  cv.onpointerdown=e=>{const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width,py=(e.clientY-r.top)*H/r.height;
-  for(let i=a.length-1;i>=0;i--){const c=a[i];if(Math.hypot(c.x-px,c.y-py)<34){a.splice(i,1);if(c.bad){got=Math.max(0,got-9);flash=.3;beep(180)}else{got+=3;beep(988)}break}}};
+  for(let i=a.length-1;i>=0;i--){const c=a[i];if(Math.hypot(c.x-px,c.y-py)<34){a.splice(i,1);if(c.bad){got=Math.max(0,got-18);flash=.3;beep(180)}else{got+=6;beep(988)}break}}};
  (function frame(now){if(stop)return;const dt=Math.min((now-last)/1000,.05);last=now;left-=dt;wait-=dt;flash-=dt;
   if(wait<0&&left>1){wait=Math.max(.22,.5-(20-left)*.012);a.push({x:30+Math.random()*(W-60),y:-30,v:130+Math.random()*90+(20-left)*5,bad:Math.random()<.15})}
   a=a.filter(c=>(c.y+=c.v*dt)<H+40);
@@ -534,6 +532,5 @@ if($("#tGarland"))$("#tGarland").onclick=e=>{const L=[null,true,false];forcedGar
    g.globalAlpha=.4+f.r*.2;g.beginPath();g.arc(f.x+Math.sin(f.ph)*f.sw,f.y,f.r,0,7);g.fill()}}
   requestAnimationFrame(frame)})(last)})();
 tick();setInterval(tick,2000);
-if(isSad())say("I missed you… 🥺");
 if(!$("#say").textContent)say(`Hi, ${HER}! 💗`);
 </script></body></html>
